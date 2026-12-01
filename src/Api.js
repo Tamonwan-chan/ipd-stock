@@ -293,7 +293,11 @@ var Api = (function () {
       var t = String(v === null || v === undefined ? '' : v).trim();
       if (!t) return;
       var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
-      if (!m || +m[1] < 2000 || +m[1] > 2100 || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) {
+      if (m && +m[1] >= 2400 && +m[1] <= 2700) { // พ.ศ. typed (2571 = 2028): keep it as ค.ศ.
+        m[1] = String(+m[1] - 543);
+        t = m[1] + '-' + m[2] + '-' + m[3];
+      }
+      if (!m || +m[1] < 2000|| +m[1] > 2100 || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) {
         throw new Error('วันหมดอายุไม่ถูกต้อง: ' + t);
       }
       if (!seen[t]) { seen[t] = true; out.push(t); }

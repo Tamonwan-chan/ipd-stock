@@ -1185,6 +1185,11 @@
     if (typed) return typed;
     return S.state.expiry.filter(function (x) { return x.ref === ref && x.drug_id === key; }).map(function (x) { return x.exp_date; });
   }
+  // A date typed with a พ.ศ. year (2571-03-18) as ค.ศ. (2028-03-18); anything else unchanged.
+  function ceDate(iso) {
+    var m = /^(\d{4})(-\d{2}-\d{2})$/.exec(iso || '');
+    return m && +m[1] >= 2400 && +m[1] <= 2700 ? (+m[1] - 543) + m[2] : iso;
+  }
   // Short-dated delivery: '' (fine or no date), 'soon' (within EXP_WARN_MONTHS) or 'past' (already expired).
   function expSoon(iso) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return '';
@@ -1247,11 +1252,18 @@
     box.oninput = function (e) {
       var t = e.target;
       if (!t.hasAttribute('data-ei') || t.tagName !== 'INPUT') return;
-      typedExp(t.getAttribute('data-ek'))[+t.getAttribute('data-ei')] = t.value;
-      var w = expSoon(t.value), wrap = t.closest('.exp-in');
+      var v = ceDate(t.value); // the box itself turns to ค.ศ. when the user leaves it (focusout)
+      typedExp(t.getAttribute('data-ek'))[+t.getAttribute('data-ei')] = v;
+      var w = expSoon(v), wrap = t.closest('.exp-in');
       wrap.classList.toggle('soon', !!w);
       wrap.querySelector('.exp-warn').textContent = expWarnText(w);
       after();
+    };
+    box.onfocusout = function (e) {
+      var t = e.target;
+      if (t.tagName === 'INPUT' && t.type === 'date' && t.hasAttribute('data-ei') && ceDate(t.value) !== t.value) {
+        t.value = ceDate(t.value);
+      }
     };
     box.onclick = function (e) {
       var t = e.target.closest('[data-rfull],[data-eadd],[data-erm]');
