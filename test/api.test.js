@@ -535,6 +535,10 @@ test('expiry dates at the delivery check: several per line, corrected, removed f
   assert.deepEqual(res.expiry.map(x => x.exp_date), ['2027-03-31', '2027-07-31']);
   assert.equal(res.doc.lines[0].received_qty, 100);
   assert.throws(() => Api.saveReceived(r.round_id, [{ drug_id: busy.drug_id, exp: ['31/03/2027'] }], ss), /วันหมดอายุไม่ถูกต้อง/);
+  // a Buddhist-era year (พ.ศ.) is kept as ค.ศ.: 2570 = 2027, 2571 = 2028
+  res = Api.saveReceived(r.round_id, [{ drug_id: busy.drug_id, exp: ['2570-03-31', '2571-07-31', '2027-07-31'] }], ss);
+  assert.deepEqual(res.expiry.map(x => x.exp_date), ['2027-03-31', '2027-07-31', '2028-07-31']);
+  res = Api.saveReceived(r.round_id, [{ drug_id: busy.drug_id, exp: ['2027-03-31', '2027-07-31'] }], ss);
   // the lot dated March is used up
   const left = Api.removeExpiry(r.round_id, busy.drug_id, '2027-03-31', ss);
   assert.deepEqual(left.map(x => x.exp_date), ['2027-07-31']);
